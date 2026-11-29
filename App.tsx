@@ -1,37 +1,35 @@
-import React from "react";
-import { Button } from "react-native";
+import "react-native-gesture-handler";
+import { createDrawerNavigator } from "@react-navigation/drawer";
 import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import CalculatorScreen from "./route/calculator";
+import React from "react";
 import AboutScreen from "./route/about";
+import CalculatorScreen from "./route/calculator";
 
-export type RootStackParamList = {
-	Calculate: undefined;
+export type RootDrawerParamList = {
+	Main: undefined;
 	About: undefined;
 };
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const Drawer = createDrawerNavigator<RootDrawerParamList>();
 
 export default function App() {
 	return (
 		<NavigationContainer>
-			<Stack.Navigator initialRouteName="Calculate">
-				<Stack.Screen
-					name="Calculate"
+			<Drawer.Navigator
+				initialRouteName="Main"
+				screenOptions={{ headerTitleAlign: "center" }}
+			>
+				<Drawer.Screen
+					name="Main"
 					component={CalculatorScreen}
-					options={({ navigation }) => ({
-						title: "COMP3047 Assignment 2",
-						headerRight: () => (
-							<Button title="About" onPress={() => navigation.navigate("About")} />
-						),
-					})}
+					options={{ title: "Main" }}
 				/>
-				<Stack.Screen
+				<Drawer.Screen
 					name="About"
 					component={AboutScreen}
 					options={{ title: "About" }}
 				/>
-			</Stack.Navigator>
+			</Drawer.Navigator>
 		</NavigationContainer>
 	);
 }

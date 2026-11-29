@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
 	Button,
+	ScrollView,
 	StyleSheet,
 	Text,
 	TextInput,
@@ -11,20 +12,24 @@ import {
 type PayResult = {
 	pay: number;
 	overtimePay: number;
+	totalPay: number;
 	tax: number;
 	netPay: number;
 };
 
-function calcTax(hoursWorked: number, hourlyRate: number, taxRate: number): PayResult {
-	const regularHours = Math.min(hoursWorked, 40);
+export function calculatePay(
+	hoursWorked: number,
+	hourlyRate: number,
+	taxRate: number,
+): PayResult {
+	const pay = Math.min(hoursWorked, 40) * hourlyRate;
 	const overtimeHours = Math.max(hoursWorked - 40, 0);
-
-	const pay = regularHours * hourlyRate;
 	const overtimePay = overtimeHours * hourlyRate * 1.5;
-	const tax = (pay + overtimePay) * taxRate;
-	const netPay = pay + overtimePay - tax;
+	const totalPay = pay + overtimePay;
+	const tax = pay * taxRate;
+	const netPay = totalPay - tax;
 
-	return { pay, overtimePay, tax, netPay };
+	return { pay, overtimePay, totalPay, tax, netPay };
 }
 
 export default function CalculatorScreen() {
@@ -33,28 +38,50 @@ export default function CalculatorScreen() {
 	const [hourlyRate, setHourlyRate] = useState("");
 	const [taxRate, setTaxRate] = useState("");
 	const [result, setResult] = useState<PayResult | null>(null);
+	const [error, setError] = useState("");
 
 	const handleSubmit = () => {
-		const hours = parseFloat(hoursWorked);
-		const rate = parseFloat(hourlyRate);
-		const tax = parseFloat(taxRate) / 100;
+		const hours = Number(hoursWorked);
+		const rate = Number(hourlyRate);
+		const taxRatePercent = Number(taxRate);
 
-		if (Number.isNaN(hours) || Number.isNaN(rate) || Number.isNaN(tax)) {
+		if (
+			hoursWorked.trim() === "" ||
+			hourlyRate.trim() === "" ||
+			taxRate.trim() === ""
+		) {
+			setError("Please enter hours worked, hourly rate, and tax rate.");
 			setResult(null);
 			return;
 		}
-		setResult(calcTax(hours, rate, tax));
+
+		if (hours < 0 || rate < 0) {
+			setError("Hours worked and hourly rate cannot be negative.");
+			setResult(null);
+			return;
+		}
+
+		if (taxRatePercent < 0 || taxRatePercent > 100) {
+			setError("Tax rate must be between 0 and 100.");
+			setResult(null);
+			return;
+		}
+
+		setError("");
+		setResult(calculatePay(hours, rate, taxRatePercent / 100));
 	};
 
 	const textColor = { color: isDarkMode ? "#fff" : "#000" };
-	const backgroundColor = { backgroundColor: isDarkMode ? "#121212" : "#F5F5F5" };
+	const backgroundColor = {
+		backgroundColor: isDarkMode ? "#121212" : "#F5F5F5",
+	};
 	const inputColors = {
 		color: isDarkMode ? "#fff" : "#000",
 		borderColor: isDarkMode ? "#888" : "gray",
 	};
 
 	return (
-		<View style={[styles.content, backgroundColor]}>
+		<ScrollView contentContainerStyle={[styles.content, backgroundColor]}>
 			<Text style={[styles.title, textColor]}>Pay Calculator</Text>
 
 			<Text style={textColor}>Hours Worked</Text>
@@ -62,7 +89,7 @@ export default function CalculatorScreen() {
 				style={[styles.textInput, inputColors]}
 				value={hoursWorked}
 				onChangeText={setHoursWorked}
-				keyboardType="numeric"
+				keyboardType="decimal-pad"
 			/>
 
 			<Text style={textColor}>Hourly Rate</Text>
@@ -70,7 +97,7 @@ export default function CalculatorScreen() {
 				style={[styles.textInput, inputColors]}
 				value={hourlyRate}
 				onChangeText={setHourlyRate}
-				keyboardType="numeric"
+				keyboardType="decimal-pad"
 			/>
 
 			<Text style={textColor}>Tax Rate (%)</Text>
@@ -78,26 +105,35 @@ export default function CalculatorScreen() {
 				style={[styles.textInput, inputColors]}
 				value={taxRate}
 				onChangeText={setTaxRate}
-				keyboardType="numeric"
+				keyboardType="decimal-pad"
 			/>
 
 			<View style={styles.submit}>
 				<Button title="Submit" onPress={handleSubmit} color="#FF9500" />
 			</View>
 
-			{result && (
-				<View>
-					<Text style={textColor}>Regular pay: ${result.pay.toFixed(2)}</Text>
-					<Text style={textColor}>Overtime pay: ${result.overtimePay.toFixed(2)}</Text>
-					<Text style={textColor}>Tax: ${result.tax.toFixed(2)}</Text>
-					<Text style={[styles.net, textColor]}>Net pay: ${result.netPay.toFixed(2)}</Text>
-				</View>
+			{error !== "" && (
+				<Text style={styles.error} accessibilityLiveRegion="polite">
+					{error}
+				</Text>
 			)}
 
-			{/* <View style={styles.submit}>
-				<Button title="About" onPress={() => navigation.navigate("About")} />
-			</View> */}
-		</View>
+			{result && (
+				<View style={styles.results}>
+					<Text style={textColor}>Pay: ${result.pay.toFixed(2)}</Text>
+					<Text style={textColor}>
+						Overtime Pay: ${result.overtimePay.toFixed(2)}
+					</Text>
+					<Text style={textColor}>
+						Total Pay: ${result.totalPay.toFixed(2)}
+					</Text>
+					<Text style={textColor}>Tax: ${result.tax.toFixed(2)}</Text>
+					<Text style={[styles.net, textColor]}>
+						Net Pay: ${result.netPay.toFixed(2)}
+					</Text>
+				</View>
+			)}
+		</ScrollView>
 	);
 }
 
@@ -126,5 +162,14 @@ const styles = StyleSheet.create({
 	},
 	net: {
 		fontWeight: "bold",
+	},
+	error: {
+		color: "#C62828",
+		marginBottom: 8,
+		textAlign: "center",
+	},
+	results: {
+		marginTop: 4,
+		alignItems: "center",
 	},
 });
